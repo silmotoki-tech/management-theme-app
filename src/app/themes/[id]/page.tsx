@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useThemeStore } from "@/lib/theme-store";
 import { selectThemeById } from "@/lib/themes";
-import { ThemeComments } from "@/components/theme-comments";
+import { ThemeTimeline } from "@/components/theme-timeline";
 
 export default function ThemeDetailPage({
   params,
@@ -70,7 +70,7 @@ export default function ThemeDetailPage({
           </div>
         </section>
 
-        <ThemeComments key={theme.id} themeId={theme.id} />
+        <ThemeTimeline key={theme.id} themeId={theme.id} />
       </main>
     </div>
   );
