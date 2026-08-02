@@ -6,8 +6,11 @@ import { useAuth } from "@/lib/auth-store";
 import { firestoreDb } from "@/lib/firebase";
 import {
   COMMENT_MAX_LENGTH,
+  COMMENT_POST_TYPES,
+  COMMENT_POST_TYPE_LABELS,
   createThemeComment,
   fetchThemeComments,
+  type CommentPostType,
 } from "@/lib/firestore-comments";
 import { fetchThemeHistory } from "@/lib/firestore-history";
 import { toJapaneseFirestoreError } from "@/lib/firestore-themes";
@@ -21,6 +24,14 @@ import {
 
 type ThemeTimelineProps = {
   themeId: string;
+};
+
+const POST_TYPE_LABEL_STYLES: Record<CommentPostType, string> = {
+  comment: "bg-zinc-100 text-zinc-500",
+  decision: "bg-sky-50 text-sky-700",
+  action: "bg-amber-50 text-amber-700",
+  progress: "bg-emerald-50 text-emerald-700",
+  evaluation: "bg-violet-50 text-violet-700",
 };
 
 async function fetchCurrentUserName(uid: string): Promise<string | null> {
@@ -58,7 +69,13 @@ function CommentCard({ item }: { item: Extract<TimelineItem, { kind: "comment" }
     <li className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
       <div className="mb-1 flex items-baseline justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="text-xs font-medium text-zinc-400">コメント</span>
+          <span
+            className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+              POST_TYPE_LABEL_STYLES[comment.postType]
+            }`}
+          >
+            {COMMENT_POST_TYPE_LABELS[comment.postType]}
+          </span>
           <span className="truncate text-sm font-semibold text-zinc-900">
             {comment.authorName || "不明なユーザー"}
           </span>
@@ -125,6 +142,7 @@ export function ThemeTimeline({ themeId }: ThemeTimelineProps) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [text, setText] = useState("");
+  const [postType, setPostType] = useState<CommentPostType>("comment");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -176,10 +194,11 @@ export function ThemeTimeline({ themeId }: ThemeTimelineProps) {
     setSubmitError(null);
 
     try {
-      await createThemeComment(themeId, trimmed, user.uid);
+      await createThemeComment(themeId, trimmed, user.uid, postType);
       const { items: loadedItems } = await loadTimeline(themeId, user.uid);
       setItems(loadedItems);
       setText("");
+      setPostType("comment");
     } catch (error: unknown) {
       setSubmitError(toJapaneseFirestoreError(error, "write"));
     } finally {
@@ -221,6 +240,29 @@ export function ThemeTimeline({ themeId }: ThemeTimelineProps) {
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+        <div className="flex items-center gap-3">
+          <label
+            htmlFor="comment-post-type"
+            className="shrink-0 text-sm font-medium text-zinc-600"
+          >
+            投稿タイプ
+          </label>
+          <select
+            id="comment-post-type"
+            value={postType}
+            onChange={(event) =>
+              setPostType(event.target.value as CommentPostType)
+            }
+            disabled={submitting || !user}
+            className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-200 bg-white px-3 text-base text-zinc-900 disabled:opacity-50"
+          >
+            {COMMENT_POST_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {COMMENT_POST_TYPE_LABELS[type]}
+              </option>
+            ))}
+          </select>
+        </div>
         <label htmlFor="comment-text" className="sr-only">
           コメント本文
         </label>
