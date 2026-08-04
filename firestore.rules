@@ -135,6 +135,7 @@ service cloud.firestore {
     'authorUid',
     'authorName',
     'text',
+    'postType',
     'createdAt'
   ]) &&
   request.resource.data.authorUid == request.auth.uid &&
@@ -147,6 +148,19 @@ service cloud.firestore {
   request.resource.data.text is string &&
   request.resource.data.text.size() > 0 &&
   request.resource.data.text.size() <= 1000 &&
+  (
+    !('postType' in request.resource.data) ||
+    (
+      request.resource.data.postType is string &&
+      request.resource.data.postType in [
+        'comment',
+        'decision',
+        'action',
+        'progress',
+        'evaluation'
+      ]
+    )
+  ) &&
   request.resource.data.createdAt == request.time;
 
         allow update, delete: if false;

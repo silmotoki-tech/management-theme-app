@@ -14,11 +14,34 @@ import { firestoreDb } from "@/lib/firebase";
 
 export const COMMENT_MAX_LENGTH = 1000;
 
+export const POST_TYPES = [
+  "comment",
+  "decision",
+  "action",
+  "progress",
+  "evaluation",
+] as const;
+
+export type PostType = (typeof POST_TYPES)[number];
+
+export const POST_TYPE_LABELS: Record<PostType, string> = {
+  comment: "コメント",
+  decision: "決定事項",
+  action: "アクション",
+  progress: "経過報告",
+  evaluation: "評価",
+};
+
+export function isPostType(value: unknown): value is PostType {
+  return typeof value === "string" && POST_TYPES.includes(value as PostType);
+}
+
 export type ThemeComment = {
   id: string;
   authorUid: string;
   authorName: string;
   text: string;
+  postType: PostType;
   /** serverTimestamp反映前はnullになりうる。 */
   createdAt: Timestamp | null;
 };
@@ -29,6 +52,7 @@ function toThemeComment(id: string, data: DocumentData): ThemeComment {
     authorUid: typeof data.authorUid === "string" ? data.authorUid : "",
     authorName: typeof data.authorName === "string" ? data.authorName : "",
     text: typeof data.text === "string" ? data.text : "",
+    postType: isPostType(data.postType) ? data.postType : "comment",
     createdAt: data.createdAt instanceof Timestamp ? data.createdAt : null,
   };
 }
@@ -72,7 +96,8 @@ export async function fetchThemeComments(
 export async function createThemeComment(
   themeId: string,
   text: string,
-  uid: string
+  uid: string,
+  postType: PostType = "comment"
 ): Promise<void> {
   const trimmed = text.trim();
   if (trimmed === "") {
@@ -98,6 +123,7 @@ export async function createThemeComment(
     authorUid: uid,
     authorName,
     text: trimmed,
+    postType,
     createdAt: serverTimestamp(),
   });
 }
