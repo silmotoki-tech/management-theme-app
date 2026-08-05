@@ -17,6 +17,17 @@ service cloud.firestore {
           get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids;
     }
 
+    function sharesGroupWith(uid) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(uid)) &&
+        get(/databases/$(database)/documents/users/$(uid)).data.groupIds is list &&
+        get(/databases/$(database)/documents/users/$(uid)).data.groupIds.hasAny(
+          get(
+            /databases/$(database)/documents/users/$(request.auth.uid)
+          ).data.groupIds
+        );
+    }
+
     function themeGroupId(themeId) {
       return get(
         /databases/$(database)/documents/themes/$(themeId)
@@ -39,12 +50,33 @@ service cloud.firestore {
         'createdAt',
         'createdBy',
         'updatedAt',
+        'updatedBy',
+        'participantUids'
+      ];
+    }
+
+    function requiredThemeFieldNames() {
+      return [
+        'title',
+        'currentStatus',
+        'nextAction',
+        'dueDate',
+        'nextCheckDate',
+        'isActive',
+        'isContinuing',
+        'isDone',
+        'activeOrder',
+        'continuingOrder',
+        'groupId',
+        'createdAt',
+        'createdBy',
+        'updatedAt',
         'updatedBy'
       ];
     }
 
     function hasAllThemeFields(data) {
-      return data.keys().hasAll(themeFieldNames());
+      return data.keys().hasAll(requiredThemeFieldNames());
     }
 
     function hasValidThemeFields(data) {
@@ -70,11 +102,24 @@ service cloud.firestore {
         data.createdAt is timestamp &&
         data.createdBy is string &&
         data.updatedAt is timestamp &&
-        data.updatedBy is string;
+        data.updatedBy is string &&
+        (
+          !('participantUids' in data) ||
+          (
+            data.participantUids is list &&
+            data.participantUids.size() <= 50 &&
+            data.participantUids.hasOnly(
+              get(
+                /databases/$(database)/documents/groups/$(data.groupId)
+              ).data.memberUids
+            )
+          )
+        );
     }
 
     match /users/{uid} {
-      allow read: if isSelf(uid);
+      allow get: if isSelf(uid) || sharesGroupWith(uid);
+      allow list: if false;
       allow write: if false;
     }
 
@@ -120,6 +165,7 @@ service cloud.firestore {
             'isDone',
             'activeOrder',
             'continuingOrder',
+            'participantUids',
             'updatedBy',
             'updatedAt'
           ]);

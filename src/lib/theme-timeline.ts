@@ -29,6 +29,7 @@ const FIELD_LABELS: Record<string, string> = {
   isDone: "終了した",
   activeOrder: "「今」の優先順位",
   continuingOrder: "「継続」の優先順位",
+  participantUids: "関係者",
 };
 
 function timestampToSortAt(value: Timestamp | null): number {

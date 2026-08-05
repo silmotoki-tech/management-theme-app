@@ -12,6 +12,8 @@ export type Theme = {
   isDone: boolean;
   activeOrder: number | null;
   continuingOrder: number | null;
+  /** このテーマに関わる同一グループ内ユーザーのUID。旧データは空配列として扱う。 */
+  participantUids: string[];
 };
 
 /**
@@ -33,6 +35,7 @@ export const initialThemes: Theme[] = [
     isDone: false,
     activeOrder: 1,
     continuingOrder: 1,
+    participantUids: [],
   },
   {
     id: "staffing-busy-season",
@@ -46,6 +49,7 @@ export const initialThemes: Theme[] = [
     isDone: false,
     activeOrder: 2,
     continuingOrder: null,
+    participantUids: [],
   },
   {
     id: "new-hospital-facility",
@@ -59,6 +63,7 @@ export const initialThemes: Theme[] = [
     isDone: true,
     activeOrder: null,
     continuingOrder: null,
+    participantUids: [],
   },
 ];
 

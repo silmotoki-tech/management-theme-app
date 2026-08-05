@@ -17,7 +17,7 @@ export default function ThemeDetailPage() {
 
 function ThemeDetailContent() {
   const themeId = useSearchParams().get("id");
-  const { themes } = useThemeStore();
+  const { themes, members } = useThemeStore();
   const theme = themeId ? selectThemeById(themes, themeId) : undefined;
   if (!theme) {
     return <PageMessage message="指定されたタスクが見つかりません" />;
@@ -39,6 +39,27 @@ function ThemeDetailContent() {
         </div>
 
         <h1 className="text-xl font-bold text-zinc-900">{theme.title}</h1>
+
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-semibold text-zinc-500">関係者</h2>
+          {theme.participantUids.length === 0 ? (
+            <p className="text-sm text-zinc-500">未設定</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {theme.participantUids.map((uid) => {
+                const member = members.find((item) => item.uid === uid);
+                return (
+                  <span
+                    key={uid}
+                    className="max-w-full break-words rounded-full bg-zinc-200 px-3 py-1 text-sm text-zinc-700"
+                  >
+                    {member?.name ?? "グループの職員"}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
         <section className="flex flex-col gap-1">
           <h2 className="text-sm font-semibold text-zinc-500">現在の状況</h2>
