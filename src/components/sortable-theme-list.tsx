@@ -57,7 +57,7 @@ function SortableThemeItem({
       }`}
     >
       <Link
-        href={`/themes/${theme.id}`}
+        href={`/themes/detail?id=${encodeURIComponent(theme.id)}`}
         className="flex min-w-0 flex-1 items-center px-4 py-4 transition-colors active:bg-zinc-100/80"
       >
         <span className="text-base font-medium text-zinc-900">{theme.title}</span>
