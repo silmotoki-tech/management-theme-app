@@ -8,9 +8,12 @@ import { useAuth } from "@/lib/auth-store";
 const PUBLIC_PATHS = ["/login"];
 
 function isPublicPathname(pathname: string): boolean {
+  const normalizedPathname =
+    pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+
   return PUBLIC_PATHS.some(
     (publicPath) =>
-      pathname === publicPath || pathname.endsWith(publicPath)
+      normalizedPathname === publicPath || normalizedPathname.endsWith(publicPath)
   );
 }
 
