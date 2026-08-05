@@ -54,8 +54,15 @@ async function loadTimeline(
   };
 }
 
-function CommentCard({ item }: { item: Extract<TimelineItem, { kind: "comment" }> }) {
+function CommentCard({
+  item,
+  currentUid,
+}: {
+  item: Extract<TimelineItem, { kind: "comment" }>;
+  currentUid: string | null;
+}) {
   const { comment } = item;
+  const isOwnComment = comment.authorUid === currentUid;
   const postTypeClasses: Record<PostType, string> = {
     comment: "bg-zinc-100 text-zinc-600",
     decision: "bg-blue-50 text-blue-700",
@@ -65,25 +72,41 @@ function CommentCard({ item }: { item: Extract<TimelineItem, { kind: "comment" }
   };
 
   return (
-    <li className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
-      <div className="mb-1 flex items-baseline justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
+    <li className="flex gap-3">
+      <div
+        aria-hidden="true"
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold ${
+          isOwnComment
+            ? "bg-sky-100 text-sky-700"
+            : "bg-zinc-200 text-zinc-600"
+        }`}
+      >
+        {(comment.authorName || "?").slice(0, 1)}
+      </div>
+      <div
+        className={`min-w-0 flex-1 rounded-2xl rounded-tl-md border px-4 py-3 ${
+          isOwnComment
+            ? "border-sky-100 bg-sky-50/70"
+            : "border-zinc-200 bg-white"
+        }`}
+      >
+        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="truncate text-sm font-semibold text-zinc-900">
+            {comment.authorName || "不明なユーザー"}
+          </span>
           <span
             className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${postTypeClasses[comment.postType]}`}
           >
             {POST_TYPE_LABELS[comment.postType]}
           </span>
-          <span className="truncate text-sm font-semibold text-zinc-900">
-            {comment.authorName || "不明なユーザー"}
+          <span className="text-xs text-zinc-400">
+            {formatTimelineDate(comment.createdAt)}
           </span>
         </div>
-        <span className="shrink-0 text-xs text-zinc-400">
-          {formatTimelineDate(comment.createdAt)}
-        </span>
+        <p className="whitespace-pre-wrap break-words text-[15px] leading-6 text-zinc-800">
+          {comment.text}
+        </p>
       </div>
-      <p className="whitespace-pre-wrap break-words text-sm text-zinc-800">
-        {comment.text}
-      </p>
     </li>
   );
 }
@@ -92,39 +115,30 @@ function HistoryCard({ item }: { item: Extract<TimelineItem, { kind: "history" }
   const { history, actorName } = item;
 
   return (
-    <li className="rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3">
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="text-xs font-medium text-zinc-400">更新履歴</span>
-          <span className="truncate text-sm font-semibold text-zinc-900">
-            {actorName}
-          </span>
+    <li className="px-3">
+      <details className="rounded-xl bg-zinc-100/80 px-3 py-2 text-zinc-500">
+        <summary className="cursor-pointer text-xs leading-5">
+          {actorName}が情報を更新しました・{formatTimelineDate(history.changedAt)}
+        </summary>
+        <div className="mt-2 border-t border-zinc-200 pt-2">
+          {history.changes.length === 0 ? (
+            <p className="text-xs">変更内容はありません</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {history.changes.map((change, index) => (
+                <li key={`${history.id}-${change.field}-${index}`}>
+                  <p className="text-xs font-semibold text-zinc-600">
+                    {formatHistoryFieldLabel(change.field)}
+                  </p>
+                  <p className="whitespace-pre-wrap break-words text-xs">
+                    {formatHistoryValue(change.oldValue)} → {formatHistoryValue(change.newValue)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-        <span className="shrink-0 text-xs text-zinc-400">
-          {formatTimelineDate(history.changedAt)}
-        </span>
-      </div>
-
-      {history.changes.length === 0 ? (
-        <p className="text-sm text-zinc-500">変更内容はありません</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {history.changes.map((change, index) => (
-            <li key={`${history.id}-${change.field}-${index}`}>
-              <p className="text-sm font-semibold text-zinc-700">
-                {formatHistoryFieldLabel(change.field)}
-              </p>
-              <p className="mt-1 whitespace-pre-wrap break-words text-sm text-zinc-500">
-                「{formatHistoryValue(change.oldValue)}」
-              </p>
-              <p className="my-0.5 text-xs text-zinc-400">↓</p>
-              <p className="whitespace-pre-wrap break-words text-sm text-zinc-800">
-                「{formatHistoryValue(change.newValue)}」
-              </p>
-            </li>
-          ))}
-        </ul>
-      )}
+      </details>
     </li>
   );
 }
@@ -204,8 +218,8 @@ export function ThemeTimeline({ themeId }: ThemeTimelineProps) {
   };
 
   return (
-    <section className="flex flex-col gap-4 border-t border-zinc-200 pt-6">
-      <h2 className="text-sm font-semibold text-zinc-500">コメント・更新履歴</h2>
+    <section className="flex flex-col gap-4 border-t border-zinc-200 pb-32 pt-6">
+      <h2 className="text-sm font-semibold text-zinc-500">やり取り</h2>
 
       {loading ? (
         <p className="text-sm text-zinc-500">読み込み中...</p>
@@ -228,7 +242,11 @@ export function ThemeTimeline({ themeId }: ThemeTimelineProps) {
         <ul className="flex flex-col gap-3">
           {items.map((item) =>
             item.kind === "comment" ? (
-              <CommentCard key={item.id} item={item} />
+              <CommentCard
+                key={item.id}
+                item={item}
+                currentUid={user?.uid ?? null}
+              />
             ) : (
               <HistoryCard key={item.id} item={item} />
             )
@@ -236,28 +254,18 @@ export function ThemeTimeline({ themeId }: ThemeTimelineProps) {
         </ul>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <label htmlFor="comment-text" className="sr-only">
-          コメント本文
-        </label>
-        <textarea
-          id="comment-text"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          rows={3}
-          maxLength={COMMENT_MAX_LENGTH}
-          placeholder="コメントを入力"
-          disabled={submitting || !user}
-          className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-base text-zinc-900 disabled:opacity-50"
-        />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-xs text-zinc-500">
-            <span>種類</span>
+      <form
+        onSubmit={handleSubmit}
+        className="fixed inset-x-0 bottom-0 z-20 mx-auto flex w-full max-w-md flex-col gap-2 border-t border-zinc-200 bg-white/95 px-4 py-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[0_-8px_24px_rgba(0,0,0,0.06)] backdrop-blur"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <label className="flex min-w-0 items-center gap-2 text-xs text-zinc-500">
+            <span className="shrink-0">投稿タイプ</span>
             <select
               value={postType}
               onChange={(event) => setPostType(event.target.value as PostType)}
               disabled={submitting || !user}
-              className="h-9 rounded-lg border border-zinc-200 bg-white px-2 text-sm text-zinc-800 disabled:opacity-50"
+              className="h-8 min-w-0 rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-sm text-zinc-800 disabled:opacity-50"
             >
               {POST_TYPES.map((type) => (
                 <option key={type} value={type}>
@@ -269,12 +277,28 @@ export function ThemeTimeline({ themeId }: ThemeTimelineProps) {
           <span className="text-xs text-zinc-400">
             {text.length}/{COMMENT_MAX_LENGTH}
           </span>
+        </div>
+        <div className="flex items-end gap-2">
+          <label htmlFor="comment-text" className="sr-only">
+            コメント本文
+          </label>
+          <textarea
+            id="comment-text"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            rows={2}
+            maxLength={COMMENT_MAX_LENGTH}
+            placeholder="メッセージを入力"
+            disabled={submitting || !user}
+            className="min-h-12 min-w-0 flex-1 resize-none rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-base text-zinc-900 disabled:opacity-50"
+          />
           <button
             type="submit"
             disabled={submitting || !user}
-            className="h-11 rounded-full bg-zinc-900 px-6 text-sm font-semibold text-white shadow-sm active:bg-zinc-700 disabled:opacity-50"
+            aria-label={submitting ? "投稿中" : "投稿"}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-lg font-semibold text-white shadow-sm active:bg-zinc-700 disabled:opacity-50"
           >
-            {submitting ? "投稿中..." : "投稿"}
+            {submitting ? "…" : "↑"}
           </button>
         </div>
         {submitError && <p className="text-sm text-red-500">{submitError}</p>}
