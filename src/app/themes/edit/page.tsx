@@ -19,7 +19,7 @@ export default function EditThemePage() {
 function EditThemeContent() {
   const themeId = useSearchParams().get("id");
   const router = useRouter();
-  const { themes, updateTheme } = useThemeStore();
+  const { themes, members, updateTheme } = useThemeStore();
   const [submitting, setSubmitting] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -37,6 +37,7 @@ function EditThemeContent() {
     isActive: theme.isActive,
     isContinuing: theme.isContinuing,
     isDone: theme.isDone,
+    participantUids: theme.participantUids,
   };
 
   const handleSubmit = async (values: ThemeFormInputValues) => {
@@ -55,6 +56,7 @@ function EditThemeContent() {
         isActive: values.isActive,
         isContinuing: values.isContinuing,
         isDone: values.isDone,
+        participantUids: values.participantUids,
       });
 
       router.push(`/themes/detail?id=${encodeURIComponent(theme.id)}`);
@@ -81,6 +83,7 @@ function EditThemeContent() {
           submitLabel="保存"
           submitting={submitting}
           onSubmit={handleSubmit}
+          members={members}
         />
 
         {saveError && <p className="text-sm text-red-500">{saveError}</p>}

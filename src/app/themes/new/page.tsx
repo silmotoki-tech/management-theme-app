@@ -16,11 +16,12 @@ const initialValues: ThemeFormInputValues = {
   isActive: true,
   isContinuing: false,
   isDone: false,
+  participantUids: [],
 };
 
 export default function NewThemePage() {
   const router = useRouter();
-  const { addTheme } = useThemeStore();
+  const { addTheme, members } = useThemeStore();
   const [submitting, setSubmitting] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -39,6 +40,7 @@ export default function NewThemePage() {
         nextCheckDate: values.nextCheckDate === "" ? null : values.nextCheckDate,
         isActive: values.isActive,
         isContinuing: values.isContinuing,
+        participantUids: values.participantUids,
       });
 
       router.push(`/themes/detail?id=${encodeURIComponent(id)}`);
@@ -62,6 +64,7 @@ export default function NewThemePage() {
           submitLabel="保存"
           submitting={submitting}
           onSubmit={handleSubmit}
+          members={members}
         />
 
         {saveError && <p className="text-sm text-red-500">{saveError}</p>}

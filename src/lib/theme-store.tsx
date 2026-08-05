@@ -9,6 +9,10 @@ import {
 } from "react";
 import { useAuth } from "@/lib/auth-store";
 import {
+  fetchGroupMembersForUser,
+  type GroupMember,
+} from "@/lib/firestore-members";
+import {
   createThemeInFirestore,
   fetchThemesForUser,
   toJapaneseFirestoreError,
@@ -27,10 +31,12 @@ export type ThemeFormValues = {
   isActive: boolean;
   isContinuing: boolean;
   isDone: boolean;
+  participantUids: string[];
 };
 
 type ThemeStoreContextValue = {
   themes: Theme[];
+  members: GroupMember[];
   /** 並び順のFirestore保存中はtrue。この間は新たなドラッグを無効にする。 */
   reordering: boolean;
   /** 新規テーマをFirestoreへ作成し、発行したドキュメントIDを返す。 */
@@ -79,6 +85,7 @@ function buildCreateThemeFields(
     continuingOrder: isContinuing
       ? nextOrder(themes, "continuingOrder")
       : null,
+    participantUids: values.participantUids,
   };
 }
 
@@ -107,6 +114,7 @@ function buildUpdatedThemeFields(
     continuingOrder: isContinuing
       ? theme.continuingOrder ?? nextOrder(themes, "continuingOrder")
       : null,
+    participantUids: values.participantUids,
   };
 }
 
@@ -138,6 +146,7 @@ function LoggedInThemeStoreProvider({
   children: ReactNode;
 }) {
   const [themes, setThemes] = useState<Theme[]>([]);
+  const [members, setMembers] = useState<GroupMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reordering, setReordering] = useState(false);
@@ -145,10 +154,11 @@ function LoggedInThemeStoreProvider({
   useEffect(() => {
     let cancelled = false;
 
-    fetchThemesForUser(uid)
-      .then((loadedThemes) => {
+    Promise.all([fetchThemesForUser(uid), fetchGroupMembersForUser(uid)])
+      .then(([loadedThemes, loadedMembers]) => {
         if (cancelled) return;
         setThemes(loadedThemes);
+        setMembers(loadedMembers);
         setLoading(false);
       })
       .catch((fetchError: unknown) => {
@@ -191,6 +201,7 @@ function LoggedInThemeStoreProvider({
       isDone: theme.isDone,
       activeOrder: theme.activeOrder,
       continuingOrder: theme.continuingOrder,
+      participantUids: theme.participantUids,
     };
     const payload = buildUpdatedThemeFields(theme, values, themes);
     const didUpdate = await updateThemeInFirestore(id, previous, payload, uid);
@@ -255,7 +266,14 @@ function LoggedInThemeStoreProvider({
 
   return (
     <ThemeStoreContext.Provider
-      value={{ themes, reordering, addTheme, updateTheme, reorderThemes }}
+      value={{
+        themes,
+        members,
+        reordering,
+        addTheme,
+        updateTheme,
+        reorderThemes,
+      }}
     >
       {children}
     </ThemeStoreContext.Provider>
@@ -281,6 +299,7 @@ export function ThemeStoreProvider({ children }: { children: ReactNode }) {
       <ThemeStoreContext.Provider
         value={{
           themes: [],
+          members: [],
           reordering: false,
           addTheme,
           updateTheme,
