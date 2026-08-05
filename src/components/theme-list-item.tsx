@@ -14,7 +14,7 @@ export function ThemeListItem({
 }: ThemeListItemProps) {
   return (
     <Link
-      href={`/themes/${id}`}
+      href={`/themes/detail?id=${encodeURIComponent(id)}`}
       className={`flex items-center rounded-xl border-l-4 px-4 py-4 shadow-sm transition-colors active:bg-zinc-100 ${accentClassName}`}
     >
       <span className="text-base font-medium text-zinc-900">{title}</span>

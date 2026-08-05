@@ -41,7 +41,7 @@ export default function NewThemePage() {
         isContinuing: values.isContinuing,
       });
 
-      router.push(`/themes/${id}`);
+      router.push(`/themes/detail?id=${encodeURIComponent(id)}`);
     } catch (error: unknown) {
       setSaveError(toJapaneseFirestoreError(error, "write"));
       setSubmitting(false);
