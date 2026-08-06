@@ -103,7 +103,7 @@ export function buildTimelineItems(
   currentUserName: string | null
 ): TimelineItem[] {
   const items: TimelineItem[] = [
-    ...comments.map((comment) => ({
+    ...comments.filter((comment) => !comment.parentCommentId).map((comment) => ({
       kind: "comment" as const,
       id: `comment-${comment.id}`,
       sortAt: timestampToSortAt(comment.createdAt),

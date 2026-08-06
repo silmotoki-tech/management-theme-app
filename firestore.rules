@@ -182,6 +182,7 @@ service cloud.firestore {
     'authorName',
     'text',
     'postType',
+    'parentCommentId',
     'createdAt'
   ]) &&
   request.resource.data.authorUid == request.auth.uid &&
@@ -194,6 +195,19 @@ service cloud.firestore {
   request.resource.data.text is string &&
   request.resource.data.text.size() > 0 &&
   request.resource.data.text.size() <= 1000 &&
+  (
+    !('parentCommentId' in request.resource.data) ||
+    (
+      request.resource.data.parentCommentId is string &&
+      request.resource.data.parentCommentId.size() > 0 &&
+      exists(
+        /databases/$(database)/documents/themes/$(themeId)/comments/$(request.resource.data.parentCommentId)
+      ) &&
+      !('parentCommentId' in get(
+        /databases/$(database)/documents/themes/$(themeId)/comments/$(request.resource.data.parentCommentId)
+      ).data)
+    )
+  ) &&
   (
     !('postType' in request.resource.data) ||
     (

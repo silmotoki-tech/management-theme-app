@@ -42,6 +42,7 @@ export type ThemeComment = {
   authorName: string;
   text: string;
   postType: PostType;
+  parentCommentId: string | null;
   /** serverTimestamp反映前はnullになりうる。 */
   createdAt: Timestamp | null;
 };
@@ -53,6 +54,8 @@ function toThemeComment(id: string, data: DocumentData): ThemeComment {
     authorName: typeof data.authorName === "string" ? data.authorName : "",
     text: typeof data.text === "string" ? data.text : "",
     postType: isPostType(data.postType) ? data.postType : "comment",
+    parentCommentId:
+      typeof data.parentCommentId === "string" ? data.parentCommentId : null,
     createdAt: data.createdAt instanceof Timestamp ? data.createdAt : null,
   };
 }
@@ -97,7 +100,8 @@ export async function createThemeComment(
   themeId: string,
   text: string,
   uid: string,
-  postType: PostType = "comment"
+  postType: PostType = "comment",
+  parentCommentId: string | null = null
 ): Promise<void> {
   const trimmed = text.trim();
   if (trimmed === "") {
@@ -119,11 +123,17 @@ export async function createThemeComment(
     throw new Error("ユーザー名が設定されていません");
   }
 
-  await addDoc(collection(firestoreDb, "themes", themeId, "comments"), {
+  const commentData = {
     authorUid: uid,
     authorName,
     text: trimmed,
     postType,
     createdAt: serverTimestamp(),
-  });
+    ...(parentCommentId ? { parentCommentId } : {}),
+  };
+
+  await addDoc(
+    collection(firestoreDb, "themes", themeId, "comments"),
+    commentData
+  );
 }
