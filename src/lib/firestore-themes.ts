@@ -26,6 +26,7 @@ export type ThemeUpdatePayload = {
   isDone: boolean;
   activeOrder: number | null;
   continuingOrder: number | null;
+  participantUids: string[];
 };
 
 /** 新規テーマ作成時にFirestoreへ送る項目。groupIdは関数内でusersから取得する。 */
@@ -57,6 +58,13 @@ const THEME_HISTORY_FIELDS = [
   "activeOrder",
   "continuingOrder",
 ] as const satisfies ReadonlyArray<keyof ThemeUpdatePayload>;
+
+function sameStringArray(left: string[], right: string[]): boolean {
+  return (
+    left.length === right.length &&
+    left.every((value, index) => value === right[index])
+  );
+}
 
 /** undefinedをnullへ正規化し、履歴・比較用の値にする。 */
 function normalizeHistoryValue(
@@ -91,6 +99,14 @@ export function buildThemeChanges(
     }
   }
 
+  if (!sameStringArray(previous.participantUids, next.participantUids)) {
+    changes.push({
+      field: "participantUids",
+      oldValue: `${previous.participantUids.length}名`,
+      newValue: `${next.participantUids.length}名`,
+    });
+  }
+
   return changes;
 }
 
@@ -114,11 +130,17 @@ export function toTheme(id: string, data: DocumentData): Theme {
     activeOrder: typeof data.activeOrder === "number" ? data.activeOrder : null,
     continuingOrder:
       typeof data.continuingOrder === "number" ? data.continuingOrder : null,
+    participantUids: Array.isArray(data.participantUids)
+      ? data.participantUids.filter(
+          (value: unknown): value is string =>
+            typeof value === "string" && value !== ""
+        )
+      : [],
   };
 }
 
 /** users/{uid} から初期版用の先頭groupIdを取得する。 */
-async function getPrimaryGroupId(uid: string): Promise<string> {
+export async function getPrimaryGroupId(uid: string): Promise<string> {
   const userSnap = await getDoc(doc(firestoreDb, "users", uid));
 
   if (!userSnap.exists()) {
@@ -177,6 +199,7 @@ export async function createThemeInFirestore(
     isDone: values.isDone,
     activeOrder: values.activeOrder,
     continuingOrder: values.continuingOrder,
+    participantUids: values.participantUids,
     groupId,
     createdBy: uid,
     updatedBy: uid,
@@ -218,6 +241,7 @@ export async function updateThemeInFirestore(
     isDone: values.isDone,
     activeOrder: values.activeOrder,
     continuingOrder: values.continuingOrder,
+    participantUids: values.participantUids,
     updatedBy: uid,
     updatedAt: serverTimestamp(),
   });

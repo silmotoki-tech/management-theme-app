@@ -14,7 +14,7 @@ import { firestoreDb } from "@/lib/firebase";
 
 export const COMMENT_MAX_LENGTH = 1000;
 
-export const COMMENT_POST_TYPES = [
+export const POST_TYPES = [
   "comment",
   "decision",
   "action",
@@ -22,9 +22,9 @@ export const COMMENT_POST_TYPES = [
   "evaluation",
 ] as const;
 
-export type CommentPostType = (typeof COMMENT_POST_TYPES)[number];
+export type PostType = (typeof POST_TYPES)[number];
 
-export const COMMENT_POST_TYPE_LABELS: Record<CommentPostType, string> = {
+export const POST_TYPE_LABELS: Record<PostType, string> = {
   comment: "コメント",
   decision: "決定事項",
   action: "アクション",
@@ -32,22 +32,19 @@ export const COMMENT_POST_TYPE_LABELS: Record<CommentPostType, string> = {
   evaluation: "評価",
 };
 
+export function isPostType(value: unknown): value is PostType {
+  return typeof value === "string" && POST_TYPES.includes(value as PostType);
+}
+
 export type ThemeComment = {
   id: string;
   authorUid: string;
   authorName: string;
   text: string;
-  postType: CommentPostType;
+  postType: PostType;
   /** serverTimestamp反映前はnullになりうる。 */
   createdAt: Timestamp | null;
 };
-
-function toCommentPostType(value: unknown): CommentPostType {
-  return typeof value === "string" &&
-    COMMENT_POST_TYPES.includes(value as CommentPostType)
-    ? (value as CommentPostType)
-    : "comment";
-}
 
 function toThemeComment(id: string, data: DocumentData): ThemeComment {
   return {
@@ -55,7 +52,7 @@ function toThemeComment(id: string, data: DocumentData): ThemeComment {
     authorUid: typeof data.authorUid === "string" ? data.authorUid : "",
     authorName: typeof data.authorName === "string" ? data.authorName : "",
     text: typeof data.text === "string" ? data.text : "",
-    postType: toCommentPostType(data.postType),
+    postType: isPostType(data.postType) ? data.postType : "comment",
     createdAt: data.createdAt instanceof Timestamp ? data.createdAt : null,
   };
 }
@@ -100,7 +97,7 @@ export async function createThemeComment(
   themeId: string,
   text: string,
   uid: string,
-  postType: CommentPostType = "comment"
+  postType: PostType = "comment"
 ): Promise<void> {
   const trimmed = text.trim();
   if (trimmed === "") {

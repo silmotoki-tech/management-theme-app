@@ -7,6 +7,16 @@ import { useAuth } from "@/lib/auth-store";
 /** ログインなしでアクセスできるパス。 */
 const PUBLIC_PATHS = ["/login"];
 
+function isPublicPathname(pathname: string): boolean {
+  const normalizedPathname =
+    pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+
+  return PUBLIC_PATHS.some(
+    (publicPath) =>
+      normalizedPathname === publicPath || normalizedPathname.endsWith(publicPath)
+  );
+}
+
 /**
  * ログイン状態に応じて画面表示・遷移先を制御する。
  * 未ログイン時は保護ページを表示せずログイン画面へ、
@@ -16,7 +26,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
-  const isPublicPath = PUBLIC_PATHS.includes(pathname);
+  const isPublicPath = isPublicPathname(pathname);
 
   useEffect(() => {
     if (loading) return;

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ToggleSwitch } from "@/components/toggle-switch";
+import type { GroupMember } from "@/lib/firestore-members";
 
 export type ThemeFormInputValues = {
   title: string;
@@ -13,6 +14,7 @@ export type ThemeFormInputValues = {
   isActive: boolean;
   isContinuing: boolean;
   isDone: boolean;
+  participantUids: string[];
 };
 
 type ThemeFormProps = {
@@ -23,6 +25,7 @@ type ThemeFormProps = {
   /** 保存処理中はtrue。二重送信防止とボタン表示に使う。 */
   submitting?: boolean;
   onSubmit: (values: ThemeFormInputValues) => void;
+  members: GroupMember[];
 };
 
 export function ThemeForm({
@@ -31,6 +34,7 @@ export function ThemeForm({
   submitLabel,
   submitting = false,
   onSubmit,
+  members,
 }: ThemeFormProps) {
   const [values, setValues] = useState(initialValues);
   const [titleError, setTitleError] = useState(false);
@@ -42,6 +46,17 @@ export function ThemeForm({
       // 終了したをONにした場合は、他の2つを自動でOFFにする。
       isActive: isDone ? false : prev.isActive,
       isContinuing: isDone ? false : prev.isContinuing,
+    }));
+  };
+
+  const handleParticipantChange = (uid: string, selected: boolean) => {
+    setValues((prev) => ({
+      ...prev,
+      participantUids: selected
+        ? [...prev.participantUids, uid]
+        : prev.participantUids.filter(
+            (participantUid) => participantUid !== uid
+          ),
     }));
   };
 
@@ -80,6 +95,39 @@ export function ThemeForm({
           <p className="text-sm text-red-500">タイトルを入力してください</p>
         )}
       </div>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="text-sm font-semibold text-zinc-700">関係者</legend>
+        <p className="text-xs text-zinc-500">
+          このテーマに関わる職員を選択してください
+        </p>
+        {members.length === 0 ? (
+          <p className="rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-500">
+            選択できる職員がいません
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2">
+            {members.map((member) => (
+              <label
+                key={member.uid}
+                className="flex min-h-12 items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3"
+              >
+                <input
+                  type="checkbox"
+                  checked={values.participantUids.includes(member.uid)}
+                  onChange={(event) =>
+                    handleParticipantChange(member.uid, event.target.checked)
+                  }
+                  className="h-5 w-5 shrink-0 accent-zinc-900"
+                />
+                <span className="min-w-0 break-words text-sm text-zinc-800">
+                  {member.name}
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+      </fieldset>
 
       <div className="flex flex-col gap-1.5">
         <label
