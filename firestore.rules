@@ -17,6 +17,30 @@ service cloud.firestore {
           get(/databases/$(database)/documents/groups/$(groupId)).data.memberUids;
     }
 
+    function inviteTokenIsValid(inviteToken) {
+      return inviteToken is string &&
+        inviteToken.matches('^[A-Za-z0-9_-]{32,128}$');
+    }
+
+    function acceptedInvite(inviteToken) {
+      return getAfter(
+        /databases/$(database)/documents/invites/$(inviteToken)
+      );
+    }
+
+    function isAcceptedInviteFor(inviteToken, groupId) {
+      return inviteTokenIsValid(inviteToken) &&
+        acceptedInvite(inviteToken).data.groupId == groupId &&
+        acceptedInvite(inviteToken).data.usedBy == request.auth.uid &&
+        acceptedInvite(inviteToken).data.usedAt == request.time;
+    }
+
+    function acceptedGroupHasCurrentUser(groupId) {
+      return request.auth.uid in getAfter(
+        /databases/$(database)/documents/groups/$(groupId)
+      ).data.memberUids;
+    }
+
     function sharesGroupWith(uid) {
       return isSignedIn() &&
         exists(/databases/$(database)/documents/users/$(uid)) &&
@@ -120,14 +144,132 @@ service cloud.firestore {
     match /users/{uid} {
       allow get: if isSelf(uid) || sharesGroupWith(uid);
       allow list: if false;
-      allow write: if false;
+
+      allow create: if
+        isSelf(uid) &&
+        request.resource.data.keys().hasOnly([
+          'name',
+          'email',
+          'isActive',
+          'groupIds',
+          'acceptedInviteToken',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.email is string &&
+        request.resource.data.isActive == true &&
+        request.resource.data.groupIds is list &&
+        request.resource.data.groupIds.size() == 1 &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        isAcceptedInviteFor(
+          request.resource.data.acceptedInviteToken,
+          request.resource.data.groupIds[0]
+        ) &&
+        acceptedGroupHasCurrentUser(request.resource.data.groupIds[0]);
+
+      allow update: if
+        isSelf(uid) &&
+        resource.data.groupIds is list &&
+        request.resource.data.groupIds is list &&
+        request.resource.data.groupIds.size() == resource.data.groupIds.size() + 1 &&
+        request.resource.data.groupIds.hasAll(resource.data.groupIds) &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'groupIds',
+          'acceptedInviteToken',
+          'updatedAt'
+        ]) &&
+        isAcceptedInviteFor(
+          request.resource.data.acceptedInviteToken,
+          request.resource.data.groupIds[request.resource.data.groupIds.size() - 1]
+        ) &&
+        acceptedGroupHasCurrentUser(
+          request.resource.data.groupIds[request.resource.data.groupIds.size() - 1]
+        );
+
+      allow delete: if false;
     }
 
     match /groups/{groupId} {
-      allow read: if isSignedIn() &&
-        request.auth.uid in resource.data.memberUids;
+      allow read: if isGroupMember(groupId);
 
-      allow write: if false;
+      allow update: if
+        isSignedIn() &&
+        resource.data.memberUids is list &&
+        request.resource.data.memberUids is list &&
+        request.resource.data.memberUids.size() == resource.data.memberUids.size() + 1 &&
+        request.resource.data.memberUids.hasAll(resource.data.memberUids) &&
+        request.resource.data.memberUids[request.resource.data.memberUids.size() - 1] == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'memberUids'
+        ]) &&
+        getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.acceptedInviteToken is string &&
+        isAcceptedInviteFor(
+          getAfter(
+            /databases/$(database)/documents/users/$(request.auth.uid)
+          ).data.acceptedInviteToken,
+          groupId
+        ) &&
+        groupId in getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.groupIds;
+
+      allow create, delete: if false;
+    }
+
+    match /invites/{inviteToken} {
+      allow get: if isSignedIn() && inviteTokenIsValid(inviteToken);
+      allow list: if false;
+
+      allow create: if
+        isGroupMember(request.resource.data.groupId) &&
+        inviteTokenIsValid(inviteToken) &&
+        request.resource.data.keys().hasOnly([
+          'groupId',
+          'createdAt',
+          'createdBy',
+          'expiresAt',
+          'usedAt',
+          'usedBy'
+        ]) &&
+        request.resource.data.groupId is string &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.expiresAt is timestamp &&
+        request.resource.data.expiresAt > request.time &&
+        request.resource.data.expiresAt <= request.time + duration.value(7, 'd') &&
+        request.resource.data.usedAt == null &&
+        request.resource.data.usedBy == null;
+
+      allow update: if
+        isSignedIn() &&
+        inviteTokenIsValid(inviteToken) &&
+        resource.data.usedAt == null &&
+        resource.data.usedBy == null &&
+        resource.data.expiresAt is timestamp &&
+        resource.data.expiresAt > request.time &&
+        request.resource.data.usedAt == request.time &&
+        request.resource.data.usedBy == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'usedAt',
+          'usedBy'
+        ]) &&
+        getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.acceptedInviteToken == inviteToken &&
+        resource.data.groupId in getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.groupIds &&
+        request.auth.uid in getAfter(
+          /databases/$(database)/documents/groups/$(resource.data.groupId)
+        ).data.memberUids;
+
+      allow delete: if false;
     }
 
     match /themes/{themeId} {

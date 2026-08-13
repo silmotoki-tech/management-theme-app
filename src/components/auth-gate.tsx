@@ -4,17 +4,23 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth-store";
 
-/** ログインなしでアクセスできるパス。 */
-const PUBLIC_PATHS = ["/login"];
-
+/** ログインなしでアクセスできるパス。GitHub PagesのbasePathも考慮する。 */
 function isPublicPathname(pathname: string): boolean {
   const normalizedPathname =
     pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
 
-  return PUBLIC_PATHS.some(
-    (publicPath) =>
-      normalizedPathname === publicPath || normalizedPathname.endsWith(publicPath)
+  return (
+    normalizedPathname === "/login" ||
+    normalizedPathname.endsWith("/login") ||
+    /\/invite\/[^/]+$/.test(normalizedPathname)
   );
+}
+
+/** 外部URLへの遷移を避け、アプリ内の絶対パスだけをログイン後遷移先にする。 */
+function getLoginNextPath(): string {
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/";
+  return next;
 }
 
 /**
@@ -26,17 +32,20 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
-  const isPublicPath = isPublicPathname(pathname);
+  const publicPath = isPublicPathname(pathname);
+  const isLoginPath =
+    pathname.replace(/\/+$/, "") === "/login" ||
+    pathname.replace(/\/+$/, "").endsWith("/login");
 
   useEffect(() => {
     if (loading) return;
 
-    if (!user && !isPublicPath) {
+    if (!user && !publicPath) {
       router.replace("/login");
-    } else if (user && isPublicPath) {
-      router.replace("/");
+    } else if (user && isLoginPath) {
+      router.replace(getLoginNextPath());
     }
-  }, [loading, user, isPublicPath, router]);
+  }, [isLoginPath, loading, user, publicPath, router]);
 
   if (loading) {
     return (
@@ -46,11 +55,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!user && !isPublicPath) {
+  if (!user && !publicPath) {
     return null;
   }
 
-  if (user && isPublicPath) {
+  if (user && isLoginPath) {
     return null;
   }
 

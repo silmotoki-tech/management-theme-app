@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-store";
 import {
   fetchGroupMembersForUser,
@@ -282,9 +283,11 @@ function LoggedInThemeStoreProvider({
 
 export function ThemeStoreProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  const pathname = usePathname();
+  const isInvitePath = /\/invite\/[^/]+\/?$/.test(pathname);
 
-  // 未ログイン時（ログイン画面など）はFirestore読み取りを行わない。
-  if (!user) {
+  // 未ログイン時と招待受諾前は、所属グループのテーマ読み取りを行わない。
+  if (!user || isInvitePath) {
     const addTheme: ThemeStoreContextValue["addTheme"] = async () => {
       throw new Error("ログインが必要です");
     };
