@@ -22,7 +22,7 @@ export default function ThemeDetailPage({
 
   return (
     <div className="flex flex-1 flex-col bg-zinc-50">
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-5 py-6">
         <div className="flex items-center justify-between">
           <Link href="/" className="text-sm font-medium text-zinc-500">
             ← トップへ戻る
@@ -35,38 +35,46 @@ export default function ThemeDetailPage({
           </Link>
         </div>
 
-        <h1 className="text-xl font-bold text-zinc-900">{theme.title}</h1>
+        <div className="flex flex-col gap-3">
+          <h1 className="text-xl font-bold text-zinc-900">{theme.title}</h1>
 
-        <section className="flex flex-col gap-1">
-          <h2 className="text-sm font-semibold text-zinc-500">現在の状況</h2>
-          <p className="text-base text-zinc-900">{theme.currentStatus}</p>
-        </section>
+          <div className="flex flex-wrap gap-2" aria-label="テーマの状態">
+            <StatusIndicator label="今" value={theme.isActive} />
+            <StatusIndicator label="継続" value={theme.isContinuing} />
+            <StatusIndicator label="終了" value={theme.isDone} />
+          </div>
+        </div>
 
-        <section className="flex flex-col gap-1">
-          <h2 className="text-sm font-semibold text-zinc-500">次にすること</h2>
-          <p className="text-base text-zinc-900">{theme.nextAction}</p>
-        </section>
+        <section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3">
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-xs font-semibold text-zinc-500">現在の状況</h2>
+            <p className="text-sm leading-relaxed text-zinc-900">
+              {theme.currentStatus}
+            </p>
+          </div>
 
-        <section className="flex flex-col gap-1">
-          <h2 className="text-sm font-semibold text-zinc-500">期限</h2>
-          <p className="text-base text-zinc-900">
-            {theme.dueDate ?? "設定なし"}
-          </p>
-        </section>
+          <div className="flex flex-col gap-0.5">
+            <h2 className="text-xs font-semibold text-zinc-500">次にすること</h2>
+            <p className="text-sm leading-relaxed text-zinc-900">
+              {theme.nextAction}
+            </p>
+          </div>
 
-        <section className="flex flex-col gap-1">
-          <h2 className="text-sm font-semibold text-zinc-500">次回確認日</h2>
-          <p className="text-base text-zinc-900">
-            {theme.nextCheckDate ?? "設定なし"}
-          </p>
-        </section>
-
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-zinc-500">状態</h2>
-          <div className="flex flex-col gap-2">
-            <StatusRow label="今取り組んでいる" value={theme.isActive} />
-            <StatusRow label="継続して確認する" value={theme.isContinuing} />
-            <StatusRow label="終了した" value={theme.isDone} />
+          <div className="grid grid-cols-2 gap-3 border-t border-zinc-100 pt-3">
+            <div className="min-w-0">
+              <h2 className="text-xs font-semibold text-zinc-500">期限</h2>
+              <p className="mt-0.5 text-sm text-zinc-900">
+                {theme.dueDate ?? "設定なし"}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-xs font-semibold text-zinc-500">
+                次回確認日
+              </h2>
+              <p className="mt-0.5 text-sm text-zinc-900">
+                {theme.nextCheckDate ?? "設定なし"}
+              </p>
+            </div>
           </div>
         </section>
 
@@ -76,17 +84,24 @@ export default function ThemeDetailPage({
   );
 }
 
-function StatusRow({ label, value }: { label: string; value: boolean }) {
+function StatusIndicator({
+  label,
+  value,
+}: {
+  label: string;
+  value: boolean;
+}) {
   return (
-    <div className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-3">
-      <span className="text-sm text-zinc-700">{label}</span>
-      <span
-        className={`text-sm font-semibold ${
-          value ? "text-zinc-900" : "text-zinc-400"
-        }`}
-      >
-        {value ? "ON" : "OFF"}
-      </span>
-    </div>
+    <span
+      aria-label={`${label}: ${value ? "ON" : "OFF"}`}
+      className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${
+        value
+          ? "border-zinc-900 bg-zinc-900 text-white"
+          : "border-zinc-300 bg-white text-zinc-500"
+      }`}
+    >
+      <span aria-hidden="true">{value ? "■" : "□"}</span>
+      {label}
+    </span>
   );
 }

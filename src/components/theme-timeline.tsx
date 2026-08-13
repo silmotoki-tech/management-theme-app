@@ -207,8 +207,8 @@ export function ThemeTimeline({ themeId }: ThemeTimelineProps) {
   };
 
   return (
-    <section className="flex flex-col gap-4 border-t border-zinc-200 pt-6">
-      <h2 className="text-sm font-semibold text-zinc-500">コメント・更新履歴</h2>
+    <section className="flex flex-col gap-4 border-t border-zinc-200 pt-4">
+      <h2 className="text-base font-bold text-zinc-900">やり取り</h2>
 
       {loading ? (
         <p className="text-sm text-zinc-500">読み込み中...</p>
